@@ -170,7 +170,7 @@ button{font-family:inherit}
 .mg-btns button:hover{background:rgba(255,255,255,.1)}
 
 /* ---------- title, menu ---------- */
-#title{position:absolute;inset:0;background:#000;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5em}
+#title{position:absolute;inset:0;background:#000;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2em}
 #title.off{display:none}
 .tbox{position:relative;width:30%;height:auto;padding:3.2em 2.6em;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:2em}
 #logo{position:relative;width:58%;height:40%;border:1px dashed rgba(255,255,255,.3);display:flex;align-items:center;justify-content:center;font:.8em var(--font-ui);letter-spacing:.3em;color:rgba(255,255,255,.4)}
@@ -191,6 +191,12 @@ button{font-family:inherit}
 #askscreen.on #askq{animation:tfade 1.4s ease both}
 #askscreen.on #nameInput{animation:tfade 1.2s .9s ease both}
 #askscreen.on #nameBtn{animation:tfade 1.2s 1.3s ease both}
+#warnings{position:absolute;inset:0;background:#000;z-index:46;display:none;flex-direction:column;align-items:center;justify-content:center;gap:1.6em;padding:8% 12%;text-align:center;overflow-y:auto}
+#warnings.on{display:flex}
+#warningTitle{font-family:var(--font-display);font-weight:500;font-size:2.5em;text-transform:uppercase;letter-spacing:.08em;color:var(--accent)}
+#warningText{max-width:48em;font-size:1.06em;line-height:1.65;color:#dddddd}
+#warningContinue{width:15em;flex:none}
+#warnings.on #warningTitle,#warnings.on #warningText{animation:tfade 1.2s ease both}
 #menu{position:absolute;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:40}
 #menu.on{display:flex}
 #menu .tbox{width:24%;gap:1em}
@@ -228,6 +234,11 @@ button{font-family:inherit}
 
   <div id="mini"></div>
   <div id="askscreen"><div id="askq">What is your name?</div><input id="nameInput" maxlength="16" autocomplete="off" placeholder="Chandni"><button class="pill in" id="nameBtn">Confirm</button></div>
+  <div id="warnings" role="dialog" aria-modal="true" aria-labelledby="warningTitle" aria-describedby="warningText">
+    <h1 id="warningTitle">Content warnings</h1>
+    <p id="warningText">This story contains mature themes and depictions that may not be suitable for younger audiences, including violence, gore, childbirth-related content, danger to children, life-threatening situations, coercion and restraint, panic and trauma, and oppressive social themes.</p>
+    <button class="pill in" id="warningContinue">Continue</button>
+  </div>
   <div id="card"></div>
   <div id="end"></div>
   <div id="menu"><div class="tbox" id="menubox"><button class="pill in" id="resumeBtn">Resume</button><button class="pill in" id="titleBtn2">Title screen</button></div></div>
@@ -257,7 +268,7 @@ button{font-family:inherit}
 const ASSETS = {
   ui: {
     frame:'',     // optional PNG for the text panel frame (replaces the built-in frame)
-    logo:''       // optional PNG for the title screen
+    logo:'assets/logo.png'       // optional PNG for the title screen
   },
   bg: {
     black:{src:'',tone:'#000',label:''},
@@ -382,7 +393,8 @@ const ENDINGS = {
 const $ = id => document.getElementById(id);
 const stage=$('stage'), world=$('world'), bgWrap=$('bgwrap'), panelEl=$('panel'), pc=$('pc');
 const pprop=$('pprop'), pspeaker=$('pspeaker'), pheading=$('pheading'), pbody=$('pbody'), pprompt=$('pprompt');
-const nameInput=$('nameInput'), askScreen=$('askscreen'), pchoices=$('pchoices'), pcont=$('pcont'), ptimer=$('ptimer');
+const nameInput=$('nameInput'), askScreen=$('askscreen'), warningsScreen=$('warnings'), pchoices=$('pchoices'), pcont=$('pcont'), ptimer=$('ptimer');
+const warningContinue=$('warningContinue');
 const miniEl=$('mini'), cardEl=$('card'), endEl=$('end'), insEl=$('insert');
 const titleEl=$('title'), toastEl=$('toast'), heartEl=$('heart'), flatEl=$('flat'), flashEl=$('flash');
 const menuEl=$('menu');
@@ -615,10 +627,17 @@ function run(st){
 function showAsk(){
   hidePanel(); waiting='ask'; nameInput.value=''; askScreen.classList.add('on'); setTimeout(()=>nameInput.focus(),1000);
 }
+function showWarnings(){
+  waiting='warnings'; warningsScreen.classList.add('on'); warningContinue.focus();
+}
+function continueFromWarnings(){
+  if(waiting!=='warnings') return;
+  warningsScreen.classList.remove('on'); waiting='none'; guardUntil=performance.now()+300; next();
+}
 function submitName(){
   if(waiting!=='ask') return;
   PLAYER_NAME=nameInput.value.trim().slice(0,16)||'Chandni';
-  askScreen.classList.remove('on'); waiting='none'; guardUntil=performance.now()+300; next();
+  askScreen.classList.remove('on'); showWarnings();
 }
 
 /* ---- choices ---- */
@@ -834,6 +853,10 @@ addEventListener('pointercancel',releaseAll);
 addEventListener('blur',releaseAll);
 addEventListener('keydown',e=>{
   if(waiting==='ask') return;
+  if(waiting==='warnings'){
+    if(e.target===warningContinue&&(e.code==='Space'||e.code==='Enter')){ e.preventDefault(); continueFromWarnings(); }
+    return;
+  }
   if(e.repeat) return;
   if(e.code==='KeyD'){ stage.classList.toggle('nolabels'); return; }
   if(e.code==='KeyS'){ skip=!skip; toast('skip (dev): '+(skip?'on':'off')); return; }
@@ -853,6 +876,7 @@ setInterval(()=>{ if(skip&&waiting==='line'){ advance(); } },80);
 
 function submitNameBtn(){ submitName(); }
 $('nameBtn').onclick=e=>{ e.stopPropagation(); submitNameBtn(); };
+warningContinue.onclick=e=>{ e.stopPropagation(); continueFromWarnings(); };
 nameInput.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); submitName(); } });
 $('startBtn').onclick=e=>{ e.stopPropagation(); titleEl.classList.add('off'); guardUntil=performance.now()+300; jump('start'); };
 $('menuBtn').onclick=e=>{ e.stopPropagation(); if(timedActive||waiting==='mini'||waiting==='mini-intro') return; menuEl.classList.add('on'); };
@@ -931,9 +955,8 @@ SCENES.free_time=[
   say('Ear Piece','Sol-maiden '+P+'. Please report to the Dawn Bearer’s chambers immediately for scheduled cleaning. Bring appropriate linens. Remember to knock once prior to entering.'),
   th('I need to start heading to my scheduled cleaning.'),
   {choice:[opt('Go',[])]},
-  bg('order_corridor',800),
+  bg('dawn_room_bearer',0),
   th('Ten feet is how close a sol-maiden may stand to the Dawn Bearer. You’ve measured it in floor tiles over three years.'),
-  bg('dawn_room_bearer',800),
   n('You knock once. And you open the door, as you’ve always done.'),
   {goto:'dawn_react'}
 ];
@@ -966,7 +989,7 @@ SCENES.call_once=[
 ];
 SCENES.first_aid=[
   bg('dawn_room_bearer',0),
-  {choice:[
+  {prompt:'You choose to help her. She seems to have collapsed on the floor. What will you do?',choice:[
     opt('Try to stop the bleeding',[n('Your hands are slick and painted red within seconds. The flow of blood doesn’t seem to slow.')]),
     opt('Try to move her',[n('She cries out through her teeth. You stop.')])
   ]},
