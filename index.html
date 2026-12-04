@@ -285,7 +285,7 @@ const ASSETS = {
     logo:'assets/logo.png'       // optional PNG for the title screen
   },
   bg: {
-    black:{src:'',tone:'#000',label:''},
+    black:{src:'',tone:'#000',label:'',hideLabel:true},
     great_hall:{src:'assets/Monastary Background.png',depth:.022,tone:'#191919',label:'Great hall. Dais with the men, sol-maidens behind.'},
     great_hall_ricky:{src:'assets/Monastary Background.png',depth:.022,tone:'#191919',label:'Illustration of Ricky Vane (sleazy man) replacing the hall'},
     order_quarters:{src:'assets/Freetime Background.png',depth:.022,tone:'#1b1b1b',label:'Sol-maiden quarters (free time)'},
@@ -448,7 +448,7 @@ function buildBg(id){
   else if(A.src) add('',A.src,A.depth!==undefined?A.depth:.022);
   else{
     const d=document.createElement('div'); d.className='ph-flat'; d.style.setProperty('--tone',A.tone||'#171717'); el.appendChild(d);
-    const l=document.createElement('span'); l.className='ph-label'; l.textContent='BG: '+id+(A.label?'\n'+A.label:''); el.appendChild(l);
+    if(!A.hideLabel){ const l=document.createElement('span'); l.className='ph-label'; l.textContent='BG: '+id+(A.label?'\n'+A.label:''); el.appendChild(l); }
   }
   return {el,layers};
 }
@@ -1235,6 +1235,10 @@ SCENES.pov_back=[
   bg('black',0),
   wait(2200),
   fade('in'),
+  n('Something warm brushes your cheek. Small hands come to rest against your face, cupping your cheeks.'),
+  n('They tremble against your skin, but their warmth sinks through the pain. A soft golden light glows behind your closed eyes.'),
+  n('Somewhere close, Stella is crying for you. You want to answer, but her voice is already growing distant.'),
+  th('Her hands stay against your face as the darkness carries you away.'),
   {choice:[opt('Let yourself succumb to the darkness',[])]},
   {goto:'hospital_wake'}
 ];
